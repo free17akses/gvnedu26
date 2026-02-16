@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GAVIN SUPREME - Final Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --p: #4f46e5; --s: #ec4899; --bg: #f8fafc; --dark: #0f172a; --accent: #22d3ee; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); margin: 0; overflow: hidden; height: 100vh; width: 100vw; }
+        
+        .app-shell { width: 100%; max-width: 500px; margin: 0 auto; background: #fff; height: 100vh; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* Header & Nav */
+        #main-nav-layer { display: none; background: #fff; z-index: 1000; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; }
+        .header { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; }
+        .score-box { background: #fef9c3; color: #854d0e; padding: 5px 12px; border-radius: 15px; font-weight: 800; border: 1px solid #fde047; font-size: 0.9rem; }
+        #time { font-weight: 800; color: var(--p); font-size: 1.1rem; }
+        
+        .running-text-box { background: var(--dark); color: #fff; padding: 8px 0; overflow: hidden; white-space: nowrap; font-size: 0.8rem; }
+        .marquee { display: inline-block; animation: marquee 25s linear infinite; }
+        @keyframes marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+
+        /* Sections */
+        .content-area { flex-grow: 1; position: relative; overflow-y: auto; z-index: 1; }
+        .section { display: none; width: 100%; padding: 20px; text-align: center; }
+        .active { display: block !important; }
+        
+        /* Grid Menu & Quiz */
+        .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px; }
+        .card { background: #fff; padding: 20px 10px; border-radius: 22px; border: 1.5px solid #f1f5f9; box-shadow: 0 4px 6px rgba(0,0,0,0.02); cursor: pointer; transition: 0.2s; }
+        .card:active { transform: scale(0.96); background: #f9fafb; }
+        .card h3 { font-size: 2.5rem; margin: 0; }
+        .card p { margin: 8px 0 0; font-weight: 800; font-size: 0.85rem; color: var(--dark); }
+
+        .grid-quiz { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 5px; }
+        .grid-quiz div:last-child:nth-child(odd) { grid-column: span 2; } /* Opsi E melebar jika ganjil */
+
+        /* Overlays */
+        .overlay { position: absolute; inset: 0; background: #fff; z-index: 2000; display: none; padding: 15px; overflow-y: auto; }
+        .q-img-main { max-width: 100%; max-height: 180px; border-radius: 20px; margin-bottom: 10px; border: 4px solid #f8fafc; }
+        
+        .opt-btn { min-height: 90px; border: 2.5px solid #f1f5f9; background: #fff; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 15px; cursor: pointer; }
+        .opt-btn:active { background: #f1f5f9; border-color: var(--p); }
+        .opt-label { font-size: 0.7rem; color: #94a3b8; font-weight: 800; margin-bottom: 5px; }
+        .opt-content { font-weight: 700; font-size: 0.9rem; }
+        .opt-img { width: 100%; height: 50px; object-fit: contain; }
+
+        /* Admin & UI */
+        #admin-panel { position: absolute; inset: 0; background: #fff; z-index: 5000; display: none; padding: 25px; overflow-y: auto; }
+        #side-menu { position: absolute; top: 65px; left: 15px; background: #fff; width: 180px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: none; z-index: 4000; border: 1px solid #eee; }
+        #adzan-popup { position: absolute; inset: 0; background: rgba(15,23,42,0.96); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 25px; }
+        
+        .btn { background: var(--p); color: #fff; border: none; padding: 16px; border-radius: 20px; font-weight: 700; cursor: pointer; width: 100%; }
+        .admin-input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ddd; margin: 4px 0; font-family: inherit; font-size: 0.8rem; }
+        
+        #p-viewer { position: absolute; inset: 0; background: #fff; z-index: 3000; display: none; flex-direction: column; }
+        iframe { flex-grow: 1; border: none; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="adzan-popup">
+        <div style="background:var(--p); padding:40px 20px; border-radius:30px; text-align:center; color:white; width:100%;">
+            <h2>Waktunya Sholat</h2>
+            <h1 id="nama-sholat" style="color:var(--accent); font-size:2.5rem; margin:15px 0;">---</h1>
+            <button class="btn" style="background:white; color:var(--p)" onclick="tutupPopup()">SAYA SIAP!</button>
+        </div>
+    </div>
+
+    <div id="admin-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h2 style="margin:0;">👄 Editor A-E</h2>
+            <button onclick="closeAdmin()" style="background:#f1f5f9; border:none; padding:10px; border-radius:10px; font-weight:800;">TUTUP</button>
+        </div>
+        <div style="background:#f8fafc; padding:12px; border-radius:15px; border:1px solid #e2e8f0;">
+            <input type="text" id="q-text" class="admin-input" placeholder="Soal (Teks/URL Gambar)">
+            <input type="text" id="q-a" class="admin-input" placeholder="Opsi A">
+            <input type="text" id="q-b" class="admin-input" placeholder="Opsi B">
+            <input type="text" id="q-c" class="admin-input" placeholder="Opsi C">
+            <input type="text" id="q-d" class="admin-input" placeholder="Opsi D">
+            <input type="text" id="q-e" class="admin-input" placeholder="Opsi E">
+            <input type="text" id="q-ans" class="admin-input" placeholder="Kunci (A/B/C/D/E)">
+            <button class="btn" style="background:var(--s); margin-top:10px;" onclick="addQuestion()">SIMPAN SOAL</button>
+        </div>
+        <div id="admin-q-list" style="margin-top:15px; font-size:0.8rem;"></div>
+    </div>
+
+    <div id="side-menu">
+        <div style="padding:15px; border-bottom:1px solid #eee; font-weight:700;" onclick="go('p-dash')">🏠 Beranda</div>
+        <div style="padding:20px; text-align:center; font-size:2rem; cursor:pointer;" onclick="admTrig()">👄</div>
+    </div>
+
+    <div id="main-nav-layer">
+        <div class="header">
+            <div style="font-size:1.8rem; cursor:pointer;" onclick="toggleSide()">≡</div>
+            <div class="score-box">⭐ <span id="user-score">0</span></div>
+            <div id="time">00:00</div>
+        </div>
+        <div class="running-text-box"><div class="marquee" id="sholat-marquee">📍 Mencari lokasi GPS...</div></div>
+    </div>
+
+    <div class="content-area">
+        <div id="p-login" class="section active" style="padding-top:18vh;">
+            <div style="font-size:5rem; margin-bottom:10px;">🚀</div>
+            <h2 style="margin:0;">HALO GAVIN!</h2>
+            <p style="color:#64748b; margin-bottom:30px;">Klik tombol di bawah untuk mulai</p>
+            <input type="text" id="u-name" placeholder="Siapa namamu?" style="padding:18px; width:85%; border-radius:20px; border:2px solid #eee; text-align:center; font-size:1.2rem; font-weight:800; margin-bottom:20px;">
+            <button class="btn" style="width:85%" onclick="init()">MASUK</button>
+        </div>
+
+        <div id="p-dash" class="section">
+            <div class="grid-menu">
+                <div class="card" onclick="openMedia('https://anyflip.com/gbiyc/gobl/basic')"><h3>📚</h3><p>Iqro</p></div>
+                <div class="card" onclick="openMedia('https://quran.com/id')"><h3>📖</h3><p>Quran</p></div>
+                <div class="card" onclick="go('p-game-menu')"><h3>🎮</h3><p>Game</p></div>
+                <div class="card" onclick="openMedia('https://www.youtube.com/embed/G5O_TpkKibg')"><h3>🎥</h3><p>Doa</p></div>
+                <div class="card" style="background:var(--p); color:white;" onclick="startQuiz()"><h3>🎓</h3><p style="color:white">Tes Pintar</p></div>
+                <div class="card" style="border-color:var(--s)" onclick="go('p-tasbih')"><h3>📿</h3><p style="color:var(--s)">Tasbih</p></div>
+            </div>
+        </div>
+
+        <div id="p-quiz" class="overlay">
+            <div id="q-media-box"></div>
+            <div id="q-text-display" style="font-size:1.2rem; font-weight:800; margin-bottom:15px;"></div>
+            <div class="grid-quiz" id="quiz-options-container"></div>
+            <div id="q-msg" style="margin-top:15px; font-size:1.5rem; font-weight:800;"></div>
+            <button class="btn" onclick="go('p-dash')" style="background:#64748b; margin-top:25px; width:60%;">KEMBALI</button>
+        </div>
+
+        <div id="p-tasbih" class="overlay" style="background:var(--dark); color:white; text-align:center;">
+            <h1 id="t-count" style="font-size:10rem; color:var(--accent); margin:40px 0; font-weight:800;">0</h1>
+            <button class="btn" style="width:220px; height:220px; border-radius:50%; background:var(--p); font-size:2rem;" onclick="hitTasbih()">TAP</button>
+            <br><br><button onclick="go('p-dash')" style="color:#444; background:none; border:none; margin-top:20px;">SELESAI</button>
+        </div>
+
+        <div id="p-game-menu" class="section">
+            <div class="grid-menu">
+                <div class="card" onclick="openMedia('https://www.digipuzzle.net/minigames/mozaics/mozaics_animals_sh.dtp')">🧩 Puzzle</div>
+                <div class="card" onclick="openMedia('https://wordwall.net/id/embed/7476567f81804f55a1262d1c67d71688')">🔢 Angka</div>
+            </div>
+            <button class="btn" onclick="go('p-dash')" style="margin-top:25px; background:#64748b;">KEMBALI</button>
+        </div>
+
+        <div id="p-viewer">
+            <iframe id="main-frame" src=""></iframe>
+            <button onclick="closeViewer()" style="height:65px; background:#000; color:#fff; width:100%; border:none; font-weight:800; cursor:pointer;">✖ TUTUP MEDIA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Bank Soal Default A-E
+    const dBank = [
+        {text:"Mana gambar Kucing?", a:"https://cdn-icons-png.flaticon.com/512/616/616430.png", b:"https://cdn-icons-png.flaticon.com/512/616/616408.png", c:"https://cdn-icons-png.flaticon.com/512/616/616412.png", d:"https://cdn-icons-png.flaticon.com/512/616/616421.png", e:"https://cdn-icons-png.flaticon.com/512/616/616416.png", ans:"A"}
+    ];
+
+    let bank=JSON.parse(localStorage.getItem('g_db'))||dBank, score=parseInt(localStorage.getItem('g_score'))||0, times={}, adC=0, tasbih=0, curQ=0;
+
+    const isURL = (s) => s && (s.startsWith('http') || s.includes('data:image'));
+
+    function init() {
+        if(!document.getElementById('u-name').value) return alert("Masukkan nama!");
+        document.getElementById('p-login').classList.remove('active');
+        document.getElementById('main-nav-layer').style.display = "block";
+        document.getElementById('user-score').innerText = score;
+        updateClock(); fetchSholat(); renderAdminList(); go('p-dash');
+    }
+
+    function updateClock() {
+        const n = new Date(); document.getElementById('time').innerText = n.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+        setTimeout(updateClock, 30000);
+    }
+
+    function fetchSholat() {
+        navigator.geolocation.getCurrentPosition(p => {
+            fetch(`https://api.aladhan.com/v1/timings?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&method=4`)
+            .then(r => r.json()).then(res => {
+                const t = res.data.timings;
+                times = { [t.Fajr]:"Subuh", [t.Dhuhr]:"Dzuhur", [t.Asr]:"Ashar", [t.Maghrib]:"Maghrib", [t.Isha]:"Isya" };
+                document.getElementById('sholat-marquee').innerHTML = `Dzuhur: ${t.Dhuhr} | Ashar: ${t.Asr} | Maghrib: ${t.Maghrib} | Isya: ${t.Isha}`;
+            });
+        }, () => { document.getElementById('sholat-marquee').innerText = "Aktifkan GPS untuk Jadwal Sholat"; });
+    }
+
+    function go(id) {
+        document.querySelectorAll('.section, .overlay').forEach(e => { e.style.display = "none"; });
+        document.getElementById('side-menu').style.display = "none";
+        document.getElementById(id).style.display = "block";
+    }
+
+    function startQuiz() {
+        if(bank.length === 0) return alert("Belum ada soal!");
+        curQ = Math.floor(Math.random()*bank.length); const q = bank[curQ];
+        document.getElementById('q-media-box').innerHTML = isURL(q.text) ? `<img src="${q.text}" class="q-img-main">` : "";
+        document.getElementById('q-text-display').innerText = isURL(q.text) ? "" : q.text;
+        
+        const container = document.getElementById('quiz-options-container');
+        container.innerHTML = "";
+        ['a','b','c','d','e'].forEach(opt => {
+            if(q[opt] && q[opt].trim() !== "") {
+                const content = isURL(q[opt]) ? `<img src="${q[opt]}" class="opt-img">` : `<div class="opt-content">${q[opt]}</div>`;
+                container.innerHTML += `<div class="opt-btn" onclick="checkAns('${opt.toUpperCase()}')">
+                    <div class="opt-label">${opt.toUpperCase()}</div>
+                    ${content}
+                </div>`;
+            }
+        });
+        document.getElementById('q-msg').innerText = ""; go('p-quiz');
+    }
+
+    function checkAns(p) {
+        if(p === bank[curQ].ans.toUpperCase()) {
+            score += 10; document.getElementById('user-score').innerText = score; save();
+            document.getElementById('q-msg').innerHTML = "<span style='color:green'>🌟 HEBAT!</span>";
+            if(navigator.vibrate) navigator.vibrate(100);
+            setTimeout(startQuiz, 1200);
+        } else {
+            document.getElementById('q-msg').innerHTML = "<span style='color:red'>COBA LAGI 💪</span>";
+            if(navigator.vibrate) navigator.vibrate(300);
+        }
+    }
+
+    function admTrig() { adC++; if(adC >= 5) { document.getElementById('admin-panel').style.display = "block"; adC = 0; } }
+    function closeAdmin() { document.getElementById('admin-panel').style.display = "none"; }
+    function save() { localStorage.setItem('g_db', JSON.stringify(bank)); localStorage.setItem('g_score', score); }
+
+    function addQuestion() {
+        const q = { 
+            text: document.getElementById('q-text').value, 
+            a: document.getElementById('q-a').value, b: document.getElementById('q-b').value, 
+            c: document.getElementById('q-c').value, d: document.getElementById('q-d').value, 
+            e: document.getElementById('q-e').value, ans: document.getElementById('q-ans').value 
+        };
+        if(!q.text || !q.ans) return alert("Soal & Kunci wajib diisi!");
+        bank.push(q); save(); renderAdminList(); alert("Berhasil disimpan!");
+        ['q-text','q-a','q-b','q-c','q-d','q-e','q-ans'].forEach(id => document.getElementById(id).value="");
+    }
+
+    function renderAdminList() {
+        const d = document.getElementById('admin-q-list');
+        d.innerHTML = bank.map((q, i) => `<div style="padding:8px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+            <span style="overflow:hidden; white-space:nowrap;">${i+1}. ${q.text.substring(0,25)}...</span>
+            <button onclick="deleteQ(${i})" style="color:red; border:none; background:none; font-weight:800;">HAPUS</button>
+        </div>`).join('');
+    }
+
+    function deleteQ(i) { if(confirm("Hapus soal?")) { bank.splice(i,1); save(); renderAdminList(); } }
+    function openMedia(u) { document.getElementById('p-viewer').style.display="flex"; document.getElementById('main-frame').src = u; }
+    function closeViewer() { document.getElementById('main-frame').src = ""; document.getElementById('p-viewer').style.display="none"; }
+    function hitTasbih() { tasbih++; document.getElementById('t-count').innerText = tasbih; if(navigator.vibrate) navigator.vibrate(50); }
+    function panggilAdzan(t) { document.getElementById('nama-sholat').innerText = times[t]; document.getElementById('adzan-popup').style.display = "flex"; }
+    function tutupPopup() { document.getElementById('adzan-popup').style.display = "none"; }
+    function toggleSide() { const m = document.getElementById('side-menu'); m.style.display = (m.style.display === "block") ? "none" : "block"; }
+</script>
+</body>
+</html>
